@@ -68,6 +68,7 @@ a specific privacy concern and can be applied independently.
 | `12-remove-report-channel.patch` | 13 | REPORTCHANNEL voluntary upload |
 | `13-remove-cloud-api-state-call.patch` | 13 | SETAPISTATE (sends email + refresh token) |
 | `14-remove-learn-third-step-addlog.patch` | 13 | ADDLOG in U-series learn flow |
+| `15-offline-hub-setup-token-refresh.patch` | 180 | Continues hub setup offline when token refresh fails |
 | `all-privacy-changes.patch` | 367 | Combined (01–08 only) |
 
 ### Re-apply to a new APK version
@@ -141,13 +142,22 @@ identity (`owner@x2.local` / `x2-local-owner`) when none exists, so the app
 starts without a SofaBaton account. A real login still works and overwrites
 the seeded identity; the seed only applies when prefs are empty.
 
-Hub provisioning also completes without an account. `ProvisionActivity` sends
-`cloud_user_assoc` with an empty userID, delivers WiFi credentials, and only
-then attempts the cloud user-mapping (`PUT /dev/v1/user/nodes/mapping`), which
-fails without a valid token. Every error path still enables the OK button, and
-the button only requires the local provisioning flag (`OooOo0`, set by
-`deviceProvisioningSuccess()` before and independently of the cloud steps), so
-the flow continues to local hub discovery. Steps 4–5 simply show a red error.
+Hub provisioning also completes without an account. Earlier in onboarding,
+`SetupHubTwoActivity` (and `NetTipActivity` for re-setup) attempt a silent
+token refresh (`POST /dev/v1/login` with the stored refresh token) before the
+BLE/WiFi steps. Stock behavior on failure: wipe the session and force
+re-login. Patch 15 changes the error handler (`o0OO0O0.error`, cases 3 and 5)
+to keep the session and continue offline to `NetHubActivity` — exactly what
+the success path does. With a real account the refresh still runs and fresh
+tokens are used.
+
+`ProvisionActivity` then sends `cloud_user_assoc` with an empty userID,
+delivers WiFi credentials, and only then attempts the cloud user-mapping
+(`PUT /dev/v1/user/nodes/mapping`), which fails without a valid token. Every
+error path still enables the OK button, and the button only requires the local
+provisioning flag (`OooOo0`, set by `deviceProvisioningSuccess()` before and
+independently of the cloud steps), so the flow continues to local hub
+discovery. Steps 4–5 simply show a red error.
 
 Not available without an account (enforced server-side, cannot be patched
 client-side): hub↔account cloud association, remote access outside the LAN,
