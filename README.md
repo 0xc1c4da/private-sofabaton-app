@@ -1,35 +1,100 @@
-# SofaBaton 4.1.6 (167)
+# SofaBaton X2 — account-free, privacy-patched build
 
-Enter `nix develop` in this directory. The original `SofaBaton.apk`
-(`www.romateck.com.u1`) is the input, never a build target.
+## What this repo does
 
-## Read Java, edit smali
+Takes the original SofaBaton Android app (`www.romateck.com.u1` 4.1.6), removes
+unsolicited telemetry and background cloud communication, and produces a
+signed APK you can install and test.
 
-Start with [WelcomeActivity](jadx/sources/www/romateck/com/u1/WelcomeActivity.java)
-and [MainActivity](jadx/sources/www/romateck/com/u/ui/activity/MainActivity.java).
-The app's code spans `www.romateck.com`, not just the `u1` package.
+## Prerequisites
 
-- `jadx/sources/` is a **reference only**. JADX can rename classes or fail to reconstruct methods. See `out/jadx.log` for diagnostics.
-- `decoded/` is the **editable project**. Modify [AndroidManifest.xml](decoded/AndroidManifest.xml), `res/`, `assets/` or `smali*/`. Most app code is under `decoded/smali_classes4/www/romateck/com/`.
-- `out/SofaBaton-unsigned.apk` is the rebuilt archive. It is not signed or ready to install.
+- Nix with flakes enabled
+- The original `SofaBaton.apk` (not tracked in git, provide it locally)
+  - SHA-256: `c4db3231ce855fd86a1d77f8249720574de1ae5837e9c66155c1203a0601ca9c`
 
-For example, find the launcher in both representations:
+## Build
 
-```sh
-rg -n 'class WelcomeActivity' jadx/sources/www/romateck
-rg -n '^\.class .*WelcomeActivity;' decoded/smali*
+```bash
+nix develop -c make verify
 ```
+
+Produces `out/SofaBaton-signed.apk` (package `www.romateck.com.u1`).
+
+Install:
+```bash
+adb install out/SofaBaton-signed.apk
+```
+
+This won't update over the Play Store version (different signature).
+Uninstall the original first if you have it.
+
+The test keystore is generated automatically at `out/test.keystore`
+(password `sofabaton-test`). Replace with your own for production.
+
+## Git structure
+
+Two commits capture the full delta from the original:
+
+| Commit | Content |
+|--------|---------|
+| `baseline` | Pristine decode of the original APK (30,107 files) |
+| `privacy` | 11 files, 28 insertions, 154 deletions |
+
+To review the patches:
+```bash
+git diff HEAD~1 --stat
+git diff HEAD~1
+```
+
+## What was removed
+
+### Firebase and push
+- `FirebaseInitProvider`, `FirebaseMessagingService`, `ComponentDiscoveryService`
+- `FirebaseInstanceIdReceiver`, all Google `AppMeasurement` services
+- `FirebaseMessaging.getToken()` calls in main activities
+
+### Hyphenate chat SDK
+- `EMClient.init()` with FCM push configuration in `SofabatonApp`
+
+### Telemetry and reporting
+- Hub activation report (`LOGIN` URL — sent hub MAC, firmware, account, production batch)
+- Device-add usage reports (`ADDLOG` in Sonos/Hue/Roku/RF activities)
+- Unread message count (`GETUNREADNUM`)
+- Survey check (`ISSURVEY`)
+- System messages (`SYSTEMMESSAGE`)
+
+### Automatic update checks
+- `APPUPDATELOG` on startup (manual check in X2 settings preserved)
+- `CheckUpgradeX2Utils`/`CheckUpgradeXUtils` firmware check chains after hub connect
+  (replaced with direct listener call to preserve connection flow)
+
+## What still makes network requests
+
+- Login/registration (if used)
+- IR/BT catalogues and code downloads (`api.furrykid.com`)
+- Cloud backup/restore
+- Hue discovery (`discovery.meethue.com`)
+- Govee/LIFX cloud APIs (if explicitly used)
+- MQTT to your broker (local)
+- Hub-local TCP/UDP (local)
+
+## Architecture notes
+
+- `decoded/` is the editable apktool project (smali + resources)
+- `jadx/sources/` is a read-only Java reference (regenerate with `make java`)
+- Local hub communication uses UDP discovery (port 8102) and TCP (hub connects
+  back to the app's server). This is unaffected by the patches.
+- IR learning, device control, activities, macros and remote sync are all
+  local hub operations and remain functional.
+- The app requires a SofaBaton account for initial hub provisioning.
+  No supported account-free onboarding procedure was identified.
 
 ## Commands
 
-```sh
-make decompile   # Decode once and generate the Java reference
-make java        # Regenerate only the Java reference from the original APK
-make build       # Rebuild from decoded/, check ZIP integrity and print the package ID
+```bash
+make decompile   # Decode APK + generate Java reference
+make java        # Regenerate Java reference only
+make build       # Rebuild unsigned APK from decoded/
+make sign        # Build + sign with test key
+make verify      # Sign + verify signature and package identity
 ```
-
-`make decode` skips an existing `decoded/apktool.yml`. To start over, move
-`decoded/` aside first so you retain your edits. Use Apktool's bundled resource
-compiler for builds: stock `aapt2` rejects some generated drawable names.
-
-Original APK SHA-256: `c4db3231ce855fd86a1d77f8249720574de1ae5837e9c66155c1203a0601ca9c`.
