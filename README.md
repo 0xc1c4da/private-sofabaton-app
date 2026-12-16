@@ -63,6 +63,11 @@ a specific privacy concern and can be applied independently.
 | `07-remove-survey-check.patch` | 13 | ISSURVEY |
 | `08-remove-addlog-device-reports.patch` | 76 | ADDLOG in Sonos/Hue/Roku/RF |
 | `09-fabricate-local-session.patch` | 40 | Seeds a local identity to skip the login gate |
+| `10-reduce-http-logging-to-none.patch` | 28 | HttpLoggingInterceptor BODY→NONE in SofabatonApp + l5 |
+| `11-remove-old-mainactivity-telemetry.patch` | 30 | GETUNREADNUM + FirebaseMessaging in u/ui MainActivity |
+| `12-remove-report-channel.patch` | 13 | REPORTCHANNEL voluntary upload |
+| `13-remove-cloud-api-state-call.patch` | 13 | SETAPISTATE (sends email + refresh token) |
+| `14-remove-learn-third-step-addlog.patch` | 13 | ADDLOG in U-series learn flow |
 | `all-privacy-changes.patch` | 367 | Combined (01–08 only) |
 
 ### Re-apply to a new APK version
@@ -92,10 +97,17 @@ make patch            # applies any missing patches (skips already-applied)
 
 ### Telemetry and reporting
 - Hub activation report (`LOGIN` URL — sent hub MAC, firmware, account, production batch)
-- Device-add usage reports (`ADDLOG` in Sonos/Hue/Roku/RF activities)
-- Unread message count (`GETUNREADNUM`)
+- Device-add usage reports (`ADDLOG` in Sonos/Hue/Roku/RF + U-series learn flow)
+- Unread message count (`GETUNREADNUM` in X, U and legacy activities)
 - Survey check (`ISSURVEY`)
 - System messages (`SYSTEMMESSAGE`)
+- Report channel upload (`REPORTCHANNEL`)
+- Cloud API state toggle (`SETAPISTATE` — sent email + refresh token)
+
+### HTTP logging
+- `HttpLoggingInterceptor` reduced from `BODY` to `NONE` in both OkGo clients
+  (previously dumped all HTTP request/response bodies — including auth tokens,
+  emails, device configurations, IR codes — to logcat)
 
 ### Automatic update checks
 - `APPUPDATELOG` on startup (manual check in X2 settings preserved)
