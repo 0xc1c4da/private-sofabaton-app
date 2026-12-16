@@ -33,19 +33,18 @@ The test keystore is generated automatically at `out/test.keystore`
 
 ## Git structure
 
-Four commits:
-
 | Commit | Content |
 |--------|---------|
 | `baseline` | Pristine decode of the original APK (30,107 files) |
 | `privacy` | 11 files, 28 insertions, 154 deletions |
 | `docs` | README update |
 | `build` | Patch files + Makefile patch/repatch targets |
+| `auth` | Fabricated local session (login bypass) + patch 09 |
 
-To review the patches:
+To review the source changes against the pristine decode:
 ```bash
-git diff HEAD~1 --stat
-git diff HEAD~1
+git diff bb8ec98c --stat
+git diff bb8ec98c
 ```
 
 ## Patch-based rebuild
@@ -63,7 +62,8 @@ a specific privacy concern and can be applied independently.
 | `06-remove-systemmessage.patch` | 21 | SYSTEMMESSAGE |
 | `07-remove-survey-check.patch` | 13 | ISSURVEY |
 | `08-remove-addlog-device-reports.patch` | 76 | ADDLOG in Sonos/Hue/Roku/RF |
-| `all-privacy-changes.patch` | 367 | Combined (all above) |
+| `09-fabricate-local-session.patch` | 40 | Seeds a local identity to skip the login gate |
+| `all-privacy-changes.patch` | 367 | Combined (01–08 only) |
 
 ### Re-apply to a new APK version
 
@@ -120,8 +120,26 @@ make patch            # applies any missing patches (skips already-applied)
   back to the app's server). This is unaffected by the patches.
 - IR learning, device control, activities, macros and remote sync are all
   local hub operations and remain functional.
-- The app requires a SofaBaton account for initial hub provisioning.
-  No supported account-free onboarding procedure was identified.
+
+## Account-free operation
+
+The login gate is a single SharedPreferences string: `WelcomeActivity` routes
+to `EspLoginActivity` when `esp_email` is empty. Patch 09 seeds a local
+identity (`owner@x2.local` / `x2-local-owner`) when none exists, so the app
+starts without a SofaBaton account. A real login still works and overwrites
+the seeded identity; the seed only applies when prefs are empty.
+
+Hub provisioning also completes without an account. `ProvisionActivity` sends
+`cloud_user_assoc` with an empty userID, delivers WiFi credentials, and only
+then attempts the cloud user-mapping (`PUT /dev/v1/user/nodes/mapping`), which
+fails without a valid token. Every error path still enables the OK button, and
+the button only requires the local provisioning flag (`OooOo0`, set by
+`deviceProvisioningSuccess()` before and independently of the cloud steps), so
+the flow continues to local hub discovery. Steps 4–5 simply show a red error.
+
+Not available without an account (enforced server-side, cannot be patched
+client-side): hub↔account cloud association, remote access outside the LAN,
+voice-assistant linking, and cloud backup/restore.
 
 ## Commands
 
