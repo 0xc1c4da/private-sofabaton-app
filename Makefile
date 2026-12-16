@@ -2,8 +2,9 @@ APK := SofaBaton.apk
 UNSIGNED := out/SofaBaton-unsigned.apk
 SIGNED := out/SofaBaton-signed.apk
 KEYSTORE := out/test.keystore
+PATCHES := $(sort $(wildcard patches/[0-9]*.patch))
 
-.PHONY: decompile decode java build sign verify
+.PHONY: decompile decode java build sign verify patch repatch clean-patches
 
 decompile: decode java
 
@@ -20,6 +21,25 @@ java:
 		echo "JADX reported errors; see out/jadx.log and consult decoded/smali*."; \
 		test "$$status" = 3 && rg 'finished with errors' out/jadx.log || exit "$$status"; \
 	}
+
+# Apply patches to the decoded tree (pristine or already-patched is fine;
+# patch skips already-applied hunks with -N --forward).
+patch: decode
+	@for p in $(PATCHES); do \
+		echo "Applying $$p"; \
+		patch -N -p1 --forward -d . < "$$p" || { \
+			echo "FAILED: $$p"; \
+			echo "If hunks are already applied, this is expected. Use 'make repatch' for a clean run."; \
+			exit 1; \
+		}; \
+	done
+	@echo "All patches applied."
+
+# Full clean rebuild: decode fresh, apply patches, build.
+repatch:
+	rm -rf decoded
+	apktool d "$(APK)" -o decoded
+	@$(MAKE) patch
 
 build: decode
 	mkdir -p out
@@ -45,3 +65,6 @@ verify: sign
 	@unzip -tq "$(SIGNED)" 2>&1 | grep -c "bad extra-field" || true
 	@echo "Package: $$(aapt2 dump packagename "$(SIGNED)")"
 	@echo "Size: $$(stat -c%s "$(SIGNED)") bytes"
+
+clean-patches:
+	rm -rf decoded
