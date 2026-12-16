@@ -33,17 +33,51 @@ The test keystore is generated automatically at `out/test.keystore`
 
 ## Git structure
 
-Two commits capture the full delta from the original:
+Four commits:
 
 | Commit | Content |
 |--------|---------|
 | `baseline` | Pristine decode of the original APK (30,107 files) |
 | `privacy` | 11 files, 28 insertions, 154 deletions |
+| `docs` | README update |
+| `build` | Patch files + Makefile patch/repatch targets |
 
 To review the patches:
 ```bash
 git diff HEAD~1 --stat
 git diff HEAD~1
+```
+
+## Patch-based rebuild
+
+The `patches/` directory contains re-appliable patch files. Each patch targets
+a specific privacy concern and can be applied independently.
+
+| Patch | Lines | Removes |
+|-------|-------|---------|
+| `01-remove-firebase-manifest.patch` | 47 | FirebaseInitProvider, messaging services, analytics |
+| `02-remove-hyphenate-init.patch` | 71 | Hyphenate EMClient.init() with FCM config |
+| `03-remove-activation-report-fcm-token.patch` | 86 | Hub activation report + FCM token upload |
+| `04-remove-auto-app-update-check.patch` | 21 | APPUPDATELOG on startup |
+| `05-remove-auto-firmware-check-chain.patch` | 32 | CheckUpgradeX2Utils/XUtils chains |
+| `06-remove-systemmessage.patch` | 21 | SYSTEMMESSAGE |
+| `07-remove-survey-check.patch` | 13 | ISSURVEY |
+| `08-remove-addlog-device-reports.patch` | 76 | ADDLOG in Sonos/Hue/Roku/RF |
+| `all-privacy-changes.patch` | 367 | Combined (all above) |
+
+### Re-apply to a new APK version
+
+```bash
+# Replace SofaBaton.apk with the new version
+make clean-patches    # removes decoded/
+make repatch          # fresh decode + apply all patches
+make verify           # build + sign + verify
+```
+
+### Apply to current tree (already-patched is fine)
+
+```bash
+make patch            # applies any missing patches (skips already-applied)
 ```
 
 ## What was removed
@@ -94,6 +128,9 @@ git diff HEAD~1
 ```bash
 make decompile   # Decode APK + generate Java reference
 make java        # Regenerate Java reference only
+make patch       # Apply patches to current decoded/ tree
+make repatch     # Fresh decode + apply all patches
+make clean-patches # Remove decoded/ (for re-decode from new APK)
 make build       # Rebuild unsigned APK from decoded/
 make sign        # Build + sign with test key
 make verify      # Sign + verify signature and package identity
