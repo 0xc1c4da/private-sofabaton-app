@@ -69,6 +69,7 @@ a specific privacy concern and can be applied independently.
 | `13-remove-cloud-api-state-call.patch` | 13 | SETAPISTATE (sends email + refresh token) |
 | `14-remove-learn-third-step-addlog.patch` | 13 | ADDLOG in U-series learn flow |
 | `15-offline-hub-setup-token-refresh.patch` | 180 | Continues hub setup offline when token refresh fails |
+| `16-friendly-cloud-skip-strings.patch` | 119 | Rewords cloud-binding failure as expected, OK to continue |
 | `all-privacy-changes.patch` | 367 | Combined (01–08 only) |
 
 ### Re-apply to a new APK version
