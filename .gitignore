@@ -4,7 +4,4 @@
 *.keystore
 /out/
 /jadx/
-/decoded-modified/
-/decoded/build/
-/decoded/dist/
-/decoded/original/
+/decoded/

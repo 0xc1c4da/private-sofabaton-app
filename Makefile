@@ -1,53 +1,54 @@
-APK := SofaBaton.apk
+.DEFAULT_GOAL := verify
 UNSIGNED := out/SofaBaton-unsigned.apk
 SIGNED := out/SofaBaton-signed.apk
 KEYSTORE := out/test.keystore
-PATCHES := $(sort $(wildcard patches/[0-9]*.patch))
+export TZ := UTC
 
-.PHONY: decompile decode java build sign verify patch repatch clean-patches
+.PHONY: decompile decode java patch replay addon hooks test build sign verify reproduce
 
 decompile: decode java
 
-decode: decoded/apktool.yml
-
-# Leave existing edits alone: never pass --force to apktool decode.
-decoded/apktool.yml:
-	apktool d "$(APK)" -o decoded
+# Optional editable copy. Never overwrite local work, or use it as a build input.
+decode patch:
+	python android-addon/replay.py decode
 
 java:
+	python android-addon/replay.py check
 	mkdir -p out
-	@jadx --no-res --log-level error -d jadx "$(APK)" >out/jadx.log 2>&1 || { \
+	@jadx --no-res --log-level error -d jadx SofaBaton.apk >out/jadx.log 2>&1 || { \
 		status=$$?; \
 		echo "JADX reported errors; see out/jadx.log and consult decoded/smali*."; \
 		test "$$status" = 3 && rg 'finished with errors' out/jadx.log || exit "$$status"; \
 	}
 
-# Apply patches to the decoded tree (pristine or already-patched is fine;
-# patch skips already-applied hunks with -N --forward).
-patch: decode
-	@for p in $(PATCHES); do \
-		echo "Applying $$p"; \
-		patch -N -p1 --forward -d . < "$$p" || { \
-			echo "FAILED: $$p"; \
-			echo "If hunks are already applied, this is expected. Use 'make repatch' for a clean run."; \
-			exit 1; \
-		}; \
-	done
-	@echo "All patches applied."
+replay:
+	python android-addon/replay.py replay
 
-# Full clean rebuild: decode fresh, apply patches, build.
-repatch:
-	rm -rf decoded
-	apktool d "$(APK)" -o decoded
-	@$(MAKE) patch
+addon:
+	python android-addon/build.py compile
 
-build: decode
-	mkdir -p out
-	apktool b decoded -o "$(UNSIGNED)"
+# The subprocess owns a fresh temporary decode until all checks have finished.
+hooks test build sign verify:
+	+python android-addon/replay.py run $(MAKE) --no-print-directory _$@
+
+reproduce:
+	+python android-addon/replay.py reproduce $(MAKE) --no-print-directory _build
+
+ifdef X2_STAGE
+.PHONY: _hooks _test _build _sign _verify
+_hooks:
+	python android-addon/check_hooks.py
+
+_test: _hooks
+	python android-addon/build.py test
+
+_build: _hooks addon
+	apktool b -p "$(X2_STAGE)/framework" "$(X2_STAGE)/decoded" -o "$(UNSIGNED)"
+	python android-addon/build.py inject "$(UNSIGNED)"
 	unzip -tq "$(UNSIGNED)"
 	aapt2 dump packagename "$(UNSIGNED)"
 
-sign: build
+_sign: _build
 	@if [ ! -f "$(KEYSTORE)" ]; then \
 		keytool -genkeypair -v -keystore "$(KEYSTORE)" \
 			-alias sofabaton-test -keyalg RSA -keysize 4096 -validity 10000 \
@@ -60,11 +61,10 @@ sign: build
 		--key-pass pass:sofabaton-test \
 		--out "$(SIGNED)" "$(UNSIGNED)"
 
-verify: sign
+_verify: _sign
 	apksigner verify --print-certs "$(SIGNED)"
-	@unzip -tq "$(SIGNED)" 2>&1 | grep -c "bad extra-field" || true
+	python android-addon/build.py verify "$(SIGNED)"
 	@echo "Package: $$(aapt2 dump packagename "$(SIGNED)")"
 	@echo "Size: $$(stat -c%s "$(SIGNED)") bytes"
 
-clean-patches:
-	rm -rf decoded
+endif
