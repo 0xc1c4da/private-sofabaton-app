@@ -15,7 +15,7 @@ unsolicited account registration, telemetry and background cloud communication.
 Backups are exported and made locally.
 
 Preferences for the app modifications are found under:
-Me > Privacy Preferences
+Me > Settings > Privacy Preferences
 
 For local X2 RF diagnostics and manual A-OK AC123 waveform tests, see
 [the standalone x2rf CLI](tools/x2rf/README.md). It does not require an APK
