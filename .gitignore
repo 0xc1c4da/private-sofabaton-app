@@ -5,3 +5,20 @@
 /out/
 /jadx/
 /decoded/
+references/
+
+# x2rf: keep personal remote identifiers and local diagnostics private.
+/.venv/
+/.env
+/aok.yaml
+/capture*.json
+/tools/x2rf/.venv/
+/tools/x2rf/.env
+/tools/x2rf/aok.yaml
+/tools/x2rf/capture*.json
+/tools/x2rf/local/
+/tools/x2rf/dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.x2rf-*.tmp

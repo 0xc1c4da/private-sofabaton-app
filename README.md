@@ -1,15 +1,31 @@
-# SofaBaton X2 — account-free, privacy-patched build
+# SofaBaton App — account-free & privacy-patched
 
-## What this repo does
+## Motivation
 
-Takes the original SofaBaton Android app (`www.romateck.com.u1` 4.1.6), removes
-unsolicited telemetry and background cloud communication, and produces a
-signed APK you can install and test.
+I bought myself a Sofabaton X2 and much to my dismay these bastards require a fucking app and an account to use a fucking goddamned remote control.
+In an age of Smart TV's spying on us no less!  
+
+I was able to setup my hub, the remote and the app without user registration or any telemetry. 
+
+I made this for myself, maybe someone else would benefit.
+
+This repo takes the original SofaBaton Android app (`www.romateck.com.u1` 4.1.6), removes
+unsolicited account registration, telemetry and background cloud communication.
+
+Backups are exported and made locally.
+
+Preferences for the app modifications are found under:
+Me > Privacy Preferences
+
+For local X2 RF diagnostics and manual A-OK AC123 waveform tests, see
+[the standalone x2rf CLI](tools/x2rf/README.md). It does not require an APK
+build, Home Assistant, or a successful learn to test a specification.
 
 ## Prerequisites
 
-- Nix with flakes enabled
-- The original `SofaBaton.apk` (not tracked in git, provide it locally)
+- [Nix with flakes enabled](https://nix.dev/install-nix.html)
+- [Download the original SofaBaton 4.1.6 (167) APK from APKPure](https://apkpure.net/sofabaton-smart-remote/www.romateck.com.u1/download/4.1.6).
+  Save it as `SofaBaton.apk` in the repository root. Git ignores this file.
   - SHA-256: `c4db3231ce855fd86a1d77f8249720574de1ae5837e9c66155c1203a0601ca9c`
 
 ## Build from a clean clone
@@ -52,9 +68,9 @@ machine. A missing keystore generates a new identity, so signed APKs from
 independent fresh clones will differ. Never commit the key. The default
 password (`sofabaton-test`) is public; this is a development key only.
 
-## X2 preferences
+## Privacy Preferences
 
-Open **X2 preferences** on the product chooser before connecting, or from
+Open **Privacy Preferences** on the product chooser before connecting, or from
 X2 settings. Changes are local to this installation. Reset restores these
 defaults without changing hub contents, files or other app settings.
 

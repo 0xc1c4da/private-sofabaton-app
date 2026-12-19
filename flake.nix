@@ -33,6 +33,7 @@
             apksigner
             android-tools # adb
             python313     # APK reconstruction, packaging and tests
+            uv            # Python environments and locked dependencies
             zip
             unzip
             ripgrep
