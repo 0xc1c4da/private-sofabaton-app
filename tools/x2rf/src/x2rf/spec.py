@@ -75,7 +75,7 @@ def _validate(doc: dict) -> None:
         raise ValueError("zero and one timings must differ")
 
 
-def generate(path: Path, button: str) -> tuple[bytes, Signal]:
+def load(path: Path) -> dict:
     with path.open("rb") as source:
         raw = source.read(65537)
     if len(raw) > 65536:
@@ -85,8 +85,17 @@ def generate(path: Path, button: str) -> tuple[bytes, Signal]:
     except (yaml.YAMLError, RecursionError) as exc:
         raise ValueError(f"invalid specification: {exc}") from exc
     _validate(doc)
+    return doc
+
+
+def generate(path: Path, button: str) -> tuple[bytes, Signal]:
     if button not in ("stop", "up", "down"):
         raise ValueError("only stop, up and down can be tested")
+    return render(load(path), button)
+
+
+def render(doc: dict, button: str) -> tuple[bytes, Signal]:
+    """Render a validated profile; the bench can also check the release frame."""
     fields = doc["frame"]
     frame = aok.encode(fields["remote_id"], fields["channels"], doc["commands"][button])
     timings = doc["timings_us"]

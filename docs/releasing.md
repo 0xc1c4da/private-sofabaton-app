@@ -1,6 +1,6 @@
 # Releasing Private SofaBaton
 
-`0xc1c4da/private-sofabaton-app` uses `master` for stable releases and `dev`
+`0xc1c4da/private-sofabaton-app` uses `main` for stable releases and `dev`
 for prereleases. The patches are [GPLv3 or later](../LICENSE). Retain the
 [attribution and upstream notices](../NOTICE) in both source and binary
 distributions. The Android bundle includes both files under `META-INF/`.
@@ -12,8 +12,8 @@ evidence. Never distribute the app, decoded files, backups or credentials.
 
 ## Publisher setup (once, with separate owner approval)
 
-1. Keep `master` as the default branch. Reconcile remote changes and create
-   `dev` from the accepted migration on `master` **before the first release**.
+1. Keep `main` as the default branch. Confirm that `main` and `dev` both
+   contain the accepted migration **before the first release**.
    Protect both, require reviewed PRs and `APK-free checks / build`,
    block force-push and deletion, and
    restrict tag creation/changes. Do not change visibility. Enable immutable releases.
@@ -21,9 +21,10 @@ evidence. Never distribute the app, decoded files, backups or credentials.
    commits via the GitHub Actions token. Check the repository rules allow that
    narrow workflow; if denied, stop rather than bypass protections with a personal token.
 2. Create two protected environments, **`morphe-stage`** and **`morphe-promote`**,
-   limited to the `master` and `dev` branches (not tags), requiring review by
-   `0xc1c4da`. Disable admin bypass; have a different maintainer dispatch so
-   self-review can be disabled. Both jobs check the approval history. Keep ordinary
+   limited to the `main` and `dev` branches (not tags), requiring review by
+   `0xc1c4da`. Disable admin bypass. As the sole maintainer, the owner can
+   dispatch and approve their own runs. Staging and promotion each require a
+   separate manual approval. Both jobs check the approval history. Keep ordinary
    workflow permissions read-only. Review any change to workflows, tooling, build
    logic, dependency pins or key before approving a run.
 3. On an approved offline system with cached dependencies and a fresh checkout,
@@ -45,7 +46,7 @@ evidence. Never distribute the app, decoded files, backups or credentials.
    keyring, signs the final Morphe-signed bytes and verifies the fingerprint.
    Promotion receives neither private key. Enable GitHub artifact attestations
    for provenance. Set `MORPHE_AUTO_STAGE=true` as a repository variable only
-   when pushes to `master` should request protected staging automatically.
+   when pushes to `main` should request protected staging automatically.
 5. Verify public raw access to both public keys. Signer continuity is mandatory:
    promotion refuses a different key from an existing manifest. If the key is
    lost or compromised, halt releases, warn users, and agree a separate,
@@ -84,7 +85,7 @@ separate anonymous HTTPS requests.
 ## Stage, test, promote
 
 1. Dispatch **Morphe release → stage** on the protected branch or use the
-   opt-in push trigger on `master`. Inspect the exact
+   opt-in push trigger on `main`. Inspect the exact
    source SHA, license and clean-build evidence before approving `morphe-stage`.
    `.github/release.mjs` reads `.releaserc` directly; do not run a general
    auto-publishing release plugin. The first line starts at `1.0.0`; `fix`,
@@ -144,26 +145,26 @@ separate anonymous HTTPS requests.
 
 ## Channel checks and backmerge
 
-Verify anonymous access to `https://raw.githubusercontent.com/0xc1c4da/private-sofabaton-app/master/patches-bundle.json`
-(`dev` instead of `master` for preview), including version without `v`, UTC
+Verify anonymous access to `https://raw.githubusercontent.com/0xc1c4da/private-sofabaton-app/main/patches-bundle.json`
+(`dev` instead of `main` for preview), including version without `v`, UTC
 `created_at` to seconds without suffix, description, public key and direct
 `download_url` and `signature_download_url`. Download again without cookies or authorization and verify the
 signed artifact. If raw or asset access fails, stop announcements.
 
-On a clean Manager installation paste the full `master` URL into **Sources → + → Remote**.
-The [repository shortcut](https://morphe.software/add-source?github=0xc1c4da/private-sofabaton-app)
-does not encode a branch. Manager and Desktop assume `main` for repository
-sources, so test the shortcut separately and do not rely on it. A custom
-`master` URL does not offer automatic `main`/`dev` switching. Test the preview
-URL separately. Confirm the source, app, target and five defaults, select the local original
-and verify the patched output. Repeat in Desktop using the manifest, not release
-fallback. Record these checks separately from offline checks, plus subsequent
+On a clean Manager installation use the README's
+[Add to Morphe button](https://morphe.software/add-source?github=0xc1c4da/private-sofabaton-app).
+Confirm the source, app, target and five defaults, select the local original
+and verify the patched output. Also test adding the repository URL manually
+in **Sources → + → Remote** and in Desktop. Confirm both clients load the
+`main` manifest without relying on the GitHub Releases fallback. After a preview
+is published, enable prereleases and verify that `dev` is checked, then return
+to stable. Record these checks separately from offline checks, plus subsequent
 same-key upgrades preserving selections, rejection of corrupt/wrong-signer
 fixtures and isolation of `dev`. Do not claim live success before testing.
 
-After stable publication, backmerge `master` into `dev` through a reviewed merge
+After stable publication, backmerge `main` into `dev` through a reviewed merge
 PR preserving ancestry (no squash). Resolve generated-file conflicts on a sync
 branch; keep the destination's exact `patches-bundle.json` or its absence.
-Do the same when bringing features from `dev` to `master`. PR CI checks that the
+Do the same when bringing features from `dev` to `main`. PR CI checks that the
 merge result keeps the base pointer, and the release planner requires the latest
 stable tag in the branch's history. Never copy a preview pointer onto stable.

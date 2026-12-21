@@ -3,7 +3,8 @@
 Inspect the learning messages a SofaBaton X2 sends over the LAN, or test a
 manually specified A-OK AC123 waveform. The two workflows are independent.
 There are no pairing, save, or configuration sync commands. Only `test`
-without `--dry-run` asks the hub to transmit RF.
+without `--dry-run` and the separate, explicitly armed Airspy bench ask the
+hub to transmit RF.
 
 `monitor` actively arms the X2's 433 MHz learner. It **cannot** show raw
 radio samples, RSSI, or pulses that the firmware never forwards. A timeout
@@ -137,3 +138,52 @@ Exit codes: `0` success (including a normal monitor deadline), `2` invalid
 arguments/input or file error, `3` hub/control failure, `4` no complete
 capture or verified decode, `130` Ctrl-C. A retained partial file can be
 useful even when `learn` returns `4`.
+
+## Airspy bench (optional)
+
+From `tools/x2rf`, run `uv sync --locked --extra bench`, activate `.venv`,
+and install `airspy_rx` for live use. On NixOS, enter `nix-shell -p airspy uv
+python313 stdenv.cc.cc.lib` and set the NumPy wheel's runtime library path:
+
+```sh
+export LD_LIBRARY_PATH="$(dirname "$(gcc -print-file-name=libstdc++.so.6)")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+```
+
+First compare a filled profile with three **original remote** recordings,
+in STOP, UP, DOWN order. This is offline. Use signed 16-bit interleaved I/Q,
+3 MSPS at 433.92 MHz, 2–60 s per file, with quiet time before the first tap.
+It checks the first matching seven-pair lead-in, six complete frames, and
+six `0x24` follow-ups for movement only, including spacing and checksum.
+
+```sh
+python -m x2rf.bench aok.yaml ../../out/remote-check --references stop.cs16 up.cs16 down.cs16
+```
+
+**Disconnect power from the screen**, close the app, keep the receiver
+beside the X2, and leave other 433 MHz devices idle. The command run tests
+STOP, UP, DOWN and `0x24` **individually**, each once between 32-bit controls.
+It does not recreate a complete tap, hold, enter pairing, or save commands.
+Supply `--lengths` to substitute synthetic patterns (unique sizes 24–65 bits).
+Long patterns have produced extended repeats and a lost hub connection on
+firmware 9. Run commands first. Use a fresh private directory for each run.
+
+```sh
+python -m x2rf.bench aok.yaml ../../out/commands --hub "$X2RF_HUB" --screen-off
+python -m x2rf.bench aok.yaml ../../out/lengths --lengths 48 56 57 63 64 --hub "$X2RF_HUB" --screen-off
+# Reanalyze the saved IQ and request log without contacting the hub:
+python -m x2rf.bench aok.yaml ../../out/commands
+python -m x2rf.bench aok.yaml ../../out/lengths --lengths 48 56 57 63 64
+```
+
+Budget 12 MB/s (about 420 MB per command run). Requests are spaced 5 s
+apart. The bench stops on a missing opening RF control, stalled recording,
+ongoing strong RF, or missing ACK, without retrying. Keep `airspy.cs16`,
+`requests.jsonl` and `results.json` private. An interrupted run can be
+analyzed offline if it recorded requests; missing controls are inconclusive.
+`matches` counts complete frames with the expected bits and pulse widths
+within 25%. `gap_ok` checks the median inter-frame gap within 25%. The
+reported dB rise compares binned I/Q power to idle, not calibrated RSSI.
+Exit `0` requires verified references or both controls and acknowledged,
+repeated matching frames with a valid gap in every slot. `4` means missing
+or inconclusive evidence, `3` a setup or recording failure. Neither
+an ACK nor a matching RF frame proves motor response.

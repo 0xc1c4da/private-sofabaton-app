@@ -11,7 +11,7 @@ import { detachedSignature } from './signature.mjs';
 
 const version = '1.2.3';
 const release = {
-  version, tag: `v${version}`, branch: 'master', sha: 'a'.repeat(40),
+  version, tag: `v${version}`, branch: 'main', sha: 'a'.repeat(40),
   asset: `patches-${version}.mpp`, description: 'fix: keep the release signing identity',
 };
 const target = {
@@ -56,7 +56,7 @@ test('reject helper entries, wrong defaults, missing text and incompatible targe
 });
 
 test('Conventional Commits, stable and dev versions', () => {
-  const next = (message, branch = 'master', prev) => nextRelease(branch, version, prev, [message]).version;
+  const next = (message, branch = 'main', prev) => nextRelease(branch, version, prev, [message]).version;
   assert.equal(next('fix: callback'), '1.2.4');
   assert.equal(next('bump: supported app version'), '1.2.4');
   assert.equal(next('build(Needs bump): update dependencies'), '1.2.4');
@@ -65,7 +65,7 @@ test('Conventional Commits, stable and dev versions', () => {
   assert.equal(next('feat!: migrate'), '2.0.0');
   assert.equal(next('fix: migrate\n\nBREAKING CHANGE: no replay'), '2.0.0');
   assert.throws(() => next('chore: prepare v1.2.3 [skip ci]'));
-  assert.throws(() => next('feat: privacy', 'main'));
+  assert.throws(() => next('feat: privacy', 'master'));
   assert(releaseNotes(release).includes(`${repo}/tree/v1.2.3`));
   assert(releaseNotes(release).includes('MorpheApp/morphe-patches-library/tree/v'));
 });
@@ -73,7 +73,7 @@ test('Conventional Commits, stable and dev versions', () => {
 test('reject foreign, unsuccessful or stale runs', () => {
   const run = {
     event: 'workflow_dispatch', path: '.github/workflows/release.yml',
-    head_repository: { full_name: repo }, head_branch: 'master', head_sha: release.sha, conclusion: 'success',
+    head_repository: { full_name: repo }, head_branch: 'main', head_sha: release.sha, conclusion: 'success',
   };
   validateRun(run, release);
   validateRun({ ...run, event: 'push' }, release);
@@ -94,8 +94,8 @@ test('exact Manager fields, UTC seconds and channel isolation', () => {
   const dev = { ...release, branch: 'dev', version: '1.2.3-dev.1',
     tag: 'v1.2.3-dev.1', asset: 'patches-1.2.3-dev.1.mpp' };
   assert.equal(manifest(dev, key, date).version, dev.version);
-  assert.throws(() => manifest({ ...dev, branch: 'master' }, key, date));
-  assert.throws(() => manifest({ ...release, branch: 'main' }, key, date));
+  assert.throws(() => manifest({ ...dev, branch: 'main' }, key, date));
+  assert.throws(() => manifest({ ...release, branch: 'master' }, key, date));
   assert.throws(() => manifest({ ...release, branch: 'dev' }, key, date));
   assert.throws(() => manifest(release, '', date));
 });
@@ -176,20 +176,20 @@ test('isolated OpenPGP signing verifies the pinned signer and exact release byte
   assert.throws(() => detachedSignature(file, { publicKey, fingerprint }));
 });
 
-test('read-only PRs, opt-in master staging and protected manual promotion', () => {
+test('read-only PRs, opt-in main staging and protected manual promotion', () => {
   const pr = read('.github/workflows/build_pull_request.yml');
   assert.equal(parse(pr).on, 'pull_request');
   assert.deepEqual(parse(pr).permissions, { contents: 'read' });
   assert.doesNotMatch(pr, /secrets\.|pull_request_target|MORPHE_SIGNING_KEY/);
   const workflow = parse(read('.github/workflows/release.yml'));
-  assert.deepEqual(workflow.on.push.branches, ['master']);
+  assert.deepEqual(workflow.on.push.branches, ['main']);
   assert(workflow.on.workflow_dispatch);
   assert.match(workflow.jobs.stage.if, /MORPHE_AUTO_STAGE/);
   assert.match(workflow.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
   for (const job of Object.values(workflow.jobs)) {
-    assert.match(job.if, /refs\/heads\/master/);
+    assert.match(job.if, /refs\/heads\/main/);
     assert.match(job.if, /refs\/heads\/dev/);
-    assert.doesNotMatch(job.if, /refs\/heads\/main/);
+    assert.doesNotMatch(job.if, /refs\/heads\/master/);
   }
   assert.equal(workflow.jobs.stage.permissions.contents, 'read');
   assert.equal(workflow.jobs.stage.permissions.attestations, 'write');

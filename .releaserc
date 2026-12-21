@@ -1,5 +1,5 @@
 {
-  "branches": ["master", { "name": "dev", "prerelease": "dev" }],
+  "branches": ["main", { "name": "dev", "prerelease": "dev" }],
   "tagFormat": "v${version}",
   "initialVersion": "1.0.0",
   "releaseRules": {

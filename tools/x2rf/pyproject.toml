@@ -9,6 +9,9 @@ description = "Local SofaBaton X2 RF learning diagnostics and A-OK waveform test
 requires-python = ">=3.11"
 dependencies = ["PyYAML>=6.0.2,<7", "sofabaton-x==0.2.8"]
 
+[project.optional-dependencies]
+bench = ["numpy>=1.26,<3"]
+
 [project.scripts]
 x2rf = "x2rf.cli:main"
 

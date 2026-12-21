@@ -2,7 +2,7 @@ name: Morphe release
 run-name: ${{ inputs.operation || 'stage' }} ${{ github.ref_name }} · ${{ inputs.tested_sha256 || github.sha }}
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       operation:
@@ -28,7 +28,7 @@ jobs:
   stage:
     if: >-
       github.repository == '0xc1c4da/private-sofabaton-app' &&
-      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') &&
       (inputs.operation == 'stage' || (github.event_name == 'push' && vars.MORPHE_AUTO_STAGE == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -90,7 +90,7 @@ jobs:
       github.event_name == 'workflow_dispatch' && inputs.operation == 'promote' &&
       inputs.stage_run && inputs.tested_sha256 &&
       github.repository == '0xc1c4da/private-sofabaton-app' &&
-      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: morphe-promote
