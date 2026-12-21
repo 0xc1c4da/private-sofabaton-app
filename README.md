@@ -42,7 +42,7 @@ Morphe follows `main` for stable releases. Enable prereleases in the source sett
 
 <!-- BEGIN MORPHE PATCHES -->
 
-SofaBaton 4.1.6 (167) · Bundle 0.1.0 · Five selected by default · Account-free setup is opt-in
+SofaBaton 4.1.6 (167) · Bundle 1.0.0 · Five selected by default · Account-free setup is opt-in
 
 - **Privacy baseline** (Privacy) — Required for all features. Disables reporting, push, chat, surveys, HTTP body logs and automatic update checks. Keeps stock sign-in.
 - **Manual updates** (Updates) — Choose Manual or Off separately for app and firmware checks. App checks show release notes only.
