@@ -1,4 +1,6 @@
-# SofaBaton App — account-free & privacy-patched
+# Private SofaBaton
+
+[GitHub Releases](https://github.com/0xc1c4da/private-sofabaton-app/releases) · [License](LICENSE) · [Notices](NOTICE)
 
 ## Motivation
 
@@ -9,268 +11,115 @@ I was able to setup my hub, the remote and the app without user registration or 
 
 I made this for myself, maybe someone else would benefit.
 
-This repo takes the original SofaBaton Android app (`www.romateck.com.u1` 4.1.6), removes
-unsolicited account registration, telemetry and background cloud communication.
+An independent Morphe patch bundle for the SofaBaton Android app. **Stock sign-in, sessions and hub provisioning remain the default.** An optional, off-by-default **Account-free setup** patch makes sign-in optional when explicitly selected. No SofaBaton APK is distributed here.
 
-Backups are exported and made locally.
+## Install
 
-Preferences for the app modifications are found under:
-Me > Settings > Privacy Preferences
+**Before the first signed release**, use the [local build](#build-from-a-clean-checkout). Once published, in Manager choose **Sources → + → Remote**, or in Desktop add a JSON source. Paste this stable URL:
 
-For local X2 RF diagnostics and manual A-OK AC123 waveform tests, see
-[the standalone x2rf CLI](tools/x2rf/README.md). It does not require an APK
-build, Home Assistant, or a successful learn to test a specification.
-
-## Prerequisites
-
-- [Nix with flakes enabled](https://nix.dev/install-nix.html)
-- [Download the original SofaBaton 4.1.6 (167) APK from APKPure](https://apkpure.net/sofabaton-smart-remote/www.romateck.com.u1/download/4.1.6).
-  Save it as `SofaBaton.apk` in the repository root. Git ignores this file.
-  - SHA-256: `c4db3231ce855fd86a1d77f8249720574de1ae5837e9c66155c1203a0601ca9c`
-
-## Build from a clean clone
-
-From the repository root, supply the **original** 4.1.6 (167) APK, not an
-APK signed by this project. No `decoded/`, `jadx/`, Android SDK installation
-or previous build output is required.
-
-```bash
-cp /path/to/original/SofaBaton.apk ./SofaBaton.apk
-nix develop -c make verify
+```text
+https://raw.githubusercontent.com/0xc1c4da/private-sofabaton-app/master/patches-bundle.json
 ```
 
-This creates `out/SofaBaton-unsigned.apk` and `out/SofaBaton-signed.apk`
-(package `www.romateck.com.u1`). The build checks the input SHA-256 before
-decoding, creates a fresh apktool project and framework directory under `out/`,
-applies the numbered patches in order without fuzz, checks the resulting hooks,
-then rebuilds, signs and verifies the APK. Temporary sources are removed on exit.
-An existing local `decoded/` is neither read nor modified by `make verify`.
+Use the full URL: the [Add to Morphe shortcut](https://morphe.software/add-source?github=0xc1c4da/private-sofabaton-app) looks for `main`, not our stable branch `master`. The shortcut is not a verified installation method. For preview builds, use the `dev` manifest instead.
 
-`flake.lock` pins the toolchain; the shell also pins the Android 8.0 compile
-framework and D8 by hash. The first run needs access to the Nix inputs and
-compiler downloads. Java sources in
-`android-addon/src/` compile separately from the decoded app. Only that code is
-placed in `classes5.dex`; the stock hub bridge lives in `classes4.dex`.
-Verification checks ZIP integrity, signature, DEX layout and class uniqueness,
-native alignment, original public resource IDs and the non-exported activities.
+1. Obtain the [original SofaBaton 4.1.6 (167) APK](https://apkpure.net/sofabaton-smart-remote/www.romateck.com.u1/download/4.1.6) (`www.romateck.com.u1`, Android 8 or newer, ARM). Use the single APK, not a split, XAPK or previously patched copy. Verify the file SHA-256:
+   `c4db3231ce855fd86a1d77f8249720574de1ae5837e9c66155c1203a0601ca9c`.
+2. Only load patches you trust: patch code runs on the patching device and changes the app you install. This is not an official Morphe or SofaBaton source. Confirm `0xc1c4da/private-sofabaton-app` and check the signing key against an independently trusted copy. You can also import the `.mpp` file from a release directly. Releases include a detached OpenPGP signature (`.asc`) and SHA-256 checksum alongside the natively signed bundle.
+3. Select SofaBaton, choose the original **local file**, review the selections and patch. Sign the output with your own APK signing key. See [tested clients and outstanding checks](docs/testing.md). No automatic APK download or search listing is assumed.
 
-Install:
-```bash
-nix develop -c adb install out/SofaBaton-signed.apk
-```
+**Before installing:** Android requires the same package and signing key for an in-place update. An APK signed by you cannot update the stock installation. Uninstalling or clearing storage can erase settings, account state and local files. Back up first. Keep your APK key private across updates; it is unrelated to the publisher's bundle signature.
 
-This won't update over the Play Store version (different signature).
-Uninstall the original first if you have it.
+## Patches
 
-**Keep a private backup of `out/test.keystore`** if you want to update an
-existing installation. Restore it to the same path before building on a new
-machine. A missing keystore generates a new identity, so signed APKs from
-independent fresh clones will differ. Never commit the key. The default
-password (`sofabaton-test`) is public; this is a development key only.
+<!-- BEGIN MORPHE PATCHES -->
+
+SofaBaton 4.1.6 (167) · Bundle 0.1.0 · Five selected by default · Account-free setup is opt-in
+
+- **Privacy baseline** (Privacy) — Required for all features. Disables reporting, push, chat, surveys, HTTP body logs and automatic update checks. Keeps stock sign-in.
+- **Manual updates** (Updates) — Choose Manual or Off separately for app and firmware checks. App checks show release notes only.
+- **IR & Bluetooth catalogues** (Online services) — Control online IR and Bluetooth lookups independently and keep manual IR learning available offline.
+- **Lighting integrations** (Online services) — Make Hue online discovery, Govee setup and LIFX setup opt-in without disabling local discovery.
+- **Encrypted local backup & restore** (Local data) — Replace cloud backup in X2 Settings with encrypted files, merge preview and confirmed restore. Omission leaves stock cloud backup.
+- **Account-free setup** (Account) — Seed a local session so sign-in is optional, continue hub setup offline when token refresh fails, and mark the skipped cloud association as expected. A real login still works.
+
+<!-- END MORPHE PATCHES -->
+
+Every nonempty selection includes the privacy baseline. Selecting nothing applies no changes. Baseline alone adds no settings screen. It disables the identified Firebase/push, support/chat, survey, reporting and usage paths, HTTP body logging and automatic update polling. Catalogue SDK startup is deferred until use. This is not a network firewall: account and provisioning requests, enabled services, local discovery, MQTT and hub control still use the network.
 
 ## Privacy Preferences
 
-Open **Privacy Preferences** on the product chooser before connecting, or from
-X2 settings. Changes are local to this installation. Reset restores these
-defaults without changing hub contents, files or other app settings.
+With any optional patch selected, open **Privacy Preferences** on the product chooser or **Me → Settings → Privacy Preferences** on the X2. Only installed groups appear. Reset restores their defaults only. Removing a group hides its saved settings; adding it back in a same-key update can restore them.
 
-- IR and Bluetooth databases: independently **on**. Turn IR off to use the
-  generic offline learning path without a brand or category lookup.
-- App and firmware checks: independently **Manual** or **Off**, initially
-  Manual. The app check shows upstream release notes only. Firmware release
-  searches require a tap, and installation remains a separate decision.
-- Hue online discovery, Govee setup and LIFX setup: **off**. Local discovery
-  and existing commands are separate. Disabling setup does not revoke access
-  or stop the hub from executing previously saved cloud commands.
-- Local backup: **on**, manual only. Turning it off does not delete files.
-- Support/chat, surveys, reporting, telemetry, push and automatic update
-  polling are permanently disabled. These controls are not a network firewall.
+- **App and firmware:** independently **Manual** or **Off**, initially Manual. App checks show release notes only. Firmware searches require a tap; installation is separate.
+- **IR and Bluetooth databases:** independently **on**. Turning IR off keeps generic local learning and power-key setup without database lookup.
+- **Hue online discovery, Govee setup and LIFX setup:** independently **off**. Hue LAN discovery and manual IP remain available. Disabling setup does not revoke prior access or stop saved commands.
+- **Local backup:** **on**, manual only. Off blocks local backup without deleting files or falling back to cloud.
+
+**Omitting a patch is different from turning its controls off.** Without an optional patch the corresponding stock actions remain, including interactive updates, catalogue and lighting requests, and potentially **cloud backup**. Permanent privacy protections still apply.
+
+## Account-free setup
+
+Off by default. Select it only if you want to use the app without a SofaBaton account. It seeds a local session when no account is stored, lets hub setup continue offline when the silent token refresh fails, and marks the skipped cloud association as expected during provisioning. It has no runtime controls and adds no settings screen. Signing in with a real account still works and overwrites the seeded session; omitting the patch keeps fully stock sign-in and provisioning.
+
+## Build from a clean checkout
+
+Use [Nix with flakes enabled](https://nix.dev/install-nix.html). The first build downloads tools and dependencies. Review the [Android SDK license](https://developer.android.com/studio/terms) before accepting it. Run the SDK command only if you agree, then enter a fresh shell so it sees the SDK. Unset unrelated `ANDROID_HOME` and `ANDROID_SDK_ROOT` overrides first.
+
+```sh
+ANDROID_SDK_ACCEPT_LICENSE=yes make sdk
+nix develop -c make test
+nix develop -c make bundle
+```
+
+These targets need **no APK**. `flake.lock` pins the environment, including JDK 21. The Gradle wrapper, dependency checksums and classpath locks pin the patch build. The wrapper builds the catalogue before Android assembly. Import `patches/build/libs/patches-<version>.mpp` (not the sources or javadoc archive). An unsigned local build is for testing, not publication.
+
+For local verification, supply the original file at the repository root. No `decoded/`, `jadx/`, reference checkout, sequential patches or previous build is needed.
+
+```sh
+cp /path/to/original/SofaBaton.apk ./SofaBaton.apk
+nix develop -c make verify
+nix develop -c make matrix
+nix develop -c make reproduce
+```
+
+`verify` uses Desktop's CLI with the default selection, validates resources and DEX, and produces `out/SofaBaton-unsigned.apk` and `out/SofaBaton-signed.apk`. It reuses `out/test.keystore` or generates a development key if missing. Its password (`sofabaton-test`) is public; **never use it for distribution**. `matrix` checks all 16 effective selections. Pass `BUNDLE=/absolute/path/to/patches-<version>.mpp` to either target to test that exact artifact without rebuilding. `reproduce` compares unsigned bundle and APK bytes from two independent clean builds on the pinned platform. Signed outputs are separate.
+
+For a custom selection in `nix develop`, for example baseline plus manual updates:
+
+```sh
+java -jar "$MORPHE_CLI" patch --patches patches/build/libs/patches-0.1.0.mpp \
+  --exclusive --enable "Manual updates" --validate --unsigned --save-original=OFF \
+  -o out/manual-unsigned.apk SofaBaton.apk
+```
+
+Adjust the filename to the `version` in `gradle.properties`. Local Make targets check the exact file digest. Morphe checks package, version, build code, stock signer, standalone form and expected structure, not every original byte. The original **certificate** SHA-256 is `9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f`.
 
 ## Encrypted local backup and restore
 
-Connect to the X2 (hardware version 3) and open **Local backup & restore**.
-Choose **Export encrypted backup**, a local destination and a strong passphrase.
-The file picker requests local providers, but providers control where data is
-stored. Use a folder on the device. The app reopens and decrypts each completed
-file to verify it. Passphrases are not stored or recoverable.
+Select the backup patch, connect to the X2 (hardware version 3) and open **Local backup & restore**. Choose **Export encrypted backup**, a local destination and a strong passphrase. The picker requests local providers but providers control file storage. Use a folder on the device. The app reopens and decrypts each completed file to verify it. Passphrases are not stored or recoverable.
 
-The `.x2backup` v1 format has a 37-byte authenticated header: `X2AR`, version
-byte 1, big-endian four-byte plaintext length, random 16-byte salt and random
-12-byte nonce. PBKDF2-HMAC-SHA256 (600,000 iterations) derives the AES-256-GCM
-key; a 16-byte tag follows the ciphertext. Canonical UTF-8 JSON is limited to
-16 MiB. Only authenticated, schema-validated snapshots are used. There is no
-plaintext temporary file, share key, server upload or cloud fallback.
+The `.x2backup` v1 format has a 37-byte authenticated header: `X2AR`, version byte 1, big-endian four-byte plaintext length, random 16-byte salt and random 12-byte nonce. PBKDF2-HMAC-SHA256 (600,000 iterations) derives the AES-256-GCM key; a 16-byte tag follows the ciphertext. Canonical UTF-8 JSON is limited to 16 MiB. Only authenticated, schema-validated snapshots are used. No plaintext temporary file, share key, server upload or cloud fallback is needed.
 
-Coverage: IR, Bluetooth and RF device records, activities, learned keys, power
-mode, button order, input sources, short/long mappings and macros. Imports
-preserve local slots and display order on matches, and append new records in
-source order. The archive includes firmware metadata and a hash of the hub ID,
-not app preferences, account data or Bluetooth pairing material. Re-pair
-Bluetooth if necessary. Wi-Fi/vendor commands and unknown key types are
-excluded as whole records, with type and slot retained to flag dependencies.
-The stock reader has no retry-settings operation: v1 explicitly marks retries
-unavailable. This is not a complete hub image.
+Coverage: IR, Bluetooth and RF device records, activities, learned keys, power mode, button order, input sources, short/long mappings and macros. Matched records keep local slots and display order; new records append in source order. The archive includes firmware metadata and a hash of the hub ID, not app preferences, account data or Bluetooth pairing material. Re-pair Bluetooth if necessary. Wi-Fi/vendor commands and unknown key types are excluded as whole records, with type and slot retained to flag dependencies. Retry settings are unavailable. This is not a complete hub image.
 
-1. Open the backup and enter its passphrase. **Preview** reads the current
-   hub without writing. Review additions, in-place edits, skips and exclusions.
-2. Resolve duplicates or reused slots by matching a target, keeping its
-   settings, creating a separate record or skipping. Missing dependencies,
-   unresolvable buttons and capacity conflicts block Apply. Existing items
-   support name, icon, visibility, IR channel and device power mode changes.
-   Different key payloads, macros, mappings, inputs or other unproven in-place
-   changes require keeping the target, separating the item or skipping it.
-   Nothing is deleted to make room. Target-only keys and records are retained.
-3. Choose a **different** safety file and confirm the operation and passphrase.
-   The app verifies an encrypted copy of the previewed target and re-reads the
-   hub before the first write. It waits for acknowledgements, reads back the
-   result, and requests synchronization only after verification.
-4. If interrupted, stop other hub activity and reconnect. A final unacknowledged
-   change may already have landed. Open the original or safety file for a **new
-   preview** and verify the hub before proceeding. No automatic retry, rollback,
-   deletion or factory reset occurs. A safety file cannot undo additions.
+1. Open the file and enter its passphrase. **Preview** reads the hub without writing. Review additions, in-place edits, skips and exclusions.
+2. Resolve duplicates or reused slots by matching a target, keeping its settings, creating a separate record or skipping. Missing dependencies, unresolvable buttons and capacity conflicts block Apply. Existing items support name, icon, visibility, IR channel and device power mode changes. Different key payloads, macros, mappings, inputs or other unproven changes require keeping the target, separating the item or skipping it. Target-only keys and records are retained.
+3. Choose a **different** safety file and confirm the operation and passphrase. The app verifies an encrypted copy of the previewed target and re-reads the hub before the first write. It waits for acknowledgements, reads back the result and requests synchronization only after verification.
+4. If interrupted, stop other hub activity and reconnect. A final unacknowledged change may already have landed. Open the original or safety file for a **new preview** and verify the hub before proceeding. No automatic retry, rollback, deletion or factory reset occurs. A safety file cannot undo additions.
 
-Host tests use synthetic configurations and a simulated hub. Before relying on
-restore, test an export and preview first, then use an explicitly approved
-disposable X2 configuration for additions and edits. Verify unrelated records,
-retained IDs and a repeat preview with zero writes. Hardware behavior, actual
-network request counts and Android lifecycle/UI still require device testing.
+Restore tests use a simulated hub. Do not rely on real-hardware restore until the [device checks](docs/testing.md) pass.
 
-## Patch-based rebuild
+## Development
 
-Git stores the build scripts, locked environment, numbered patches and Java
-add-on, not the APK or decompiled source trees. The build applies the patches
-automatically. The historical aggregate is not part of the series.
-Patch 17 captures pre-existing differences in `jm0`, `ChooseProductActivity`,
-`UMainActivity` and `ScanActivity`. Patches 18–23 cover preferences and shared
-entry points, permanent removals, manual updates, catalogues, lighting and the
-local backup bridge. The Java sources are built directly, not patched into JADX.
+Development happens on `dev`. Open feature pull requests against `dev`; `master` is for stable releases. Each release tag identifies the corresponding patch source and build scripts.
 
-| Patch | Lines | Removes |
-|-------|-------|---------|
-| `01-remove-firebase-manifest.patch` | 47 | FirebaseInitProvider, messaging services, analytics |
-| `02-remove-hyphenate-init.patch` | 71 | Hyphenate EMClient.init() with FCM config |
-| `03-remove-activation-report-fcm-token.patch` | 86 | Hub activation report + FCM token upload |
-| `04-remove-auto-app-update-check.patch` | 21 | APPUPDATELOG on startup |
-| `05-remove-auto-firmware-check-chain.patch` | 32 | CheckUpgradeX2Utils/XUtils chains |
-| `06-remove-systemmessage.patch` | 21 | SYSTEMMESSAGE |
-| `07-remove-survey-check.patch` | 13 | ISSURVEY |
-| `08-remove-addlog-device-reports.patch` | 76 | ADDLOG in Sonos/Hue/Roku/RF |
-| `09-fabricate-local-session.patch` | 40 | Seeds a local identity to skip the login gate |
-| `10-reduce-http-logging-to-none.patch` | 28 | HttpLoggingInterceptor BODY→NONE in SofabatonApp + l5 |
-| `11-remove-old-mainactivity-telemetry.patch` | 30 | GETUNREADNUM + FirebaseMessaging in u/ui MainActivity |
-| `12-remove-report-channel.patch` | 13 | REPORTCHANNEL voluntary upload |
-| `13-remove-cloud-api-state-call.patch` | 13 | SETAPISTATE (sends email + refresh token) |
-| `14-remove-learn-third-step-addlog.patch` | 13 | ADDLOG in U-series learn flow |
-| `15-offline-hub-setup-token-refresh.patch` | 180 | Continues hub setup offline when token refresh fails |
-| `16-friendly-cloud-skip-strings.patch` | 119 | Rewords cloud-binding failure as expected, OK to continue |
-| `all-privacy-changes.patch` | 367 | Combined (01–08 only) |
+See the [migration contract](docs/migration.md), [verification record](docs/testing.md) and [release procedure](docs/releasing.md). `patches-list.json` and the marked section above are generated by `make bundle` and `npm run catalog`. The live channel manifest is separate. Legacy sources remain pending device acceptance and are not inputs to Morphe.
 
-### Non-destructive verification
+For local X2 RF diagnostics and manual A-OK AC123 waveform tests, see the [standalone x2rf CLI](tools/x2rf/README.md). It does not require an APK build, Home Assistant or a successful learn to test a specification.
 
-```bash
-nix develop -c make replay     # fresh replay and hook checks; compare local decoded/ if present
-nix develop -c make test       # fresh replay, static checks and host-side Java tests
-nix develop -c make reproduce  # two clean unsigned builds; require identical SHA-256
-```
+## License
 
-`make reproduce` checks unsigned bytes on the current platform with the locked
-toolchain. ZIP entry order and timestamps are normalized. It does not generate
-or replace a signing key. Use `make verify` separately for signature checks.
+[![GNU GPLv3](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
-For local development, `nix develop -c make decode` creates a patched, ignored
-`decoded/` for inspection. If it exists, the command compares it with a fresh
-replay instead of overwriting it. To refresh a stale copy, move it aside first.
-Capture smali/resource edits in the next sequential `patches/NN-description.patch`
-using `a/decoded/...` and `b/decoded/...` paths. Run `make replay` to confirm
-the patch reproduces your edits. The comparison ignores apktool's `build/`,
-`dist/` and `original/` directories. Only changes in the patch series or
-`android-addon/` affect APK builds. Porting to another APK requires updating
-the pinned digest and rechecking resource IDs, method descriptors and hub encodings.
-
-## What was removed
-
-### Firebase and push
-- `FirebaseInitProvider`, `FirebaseMessagingService`, `ComponentDiscoveryService`
-- `FirebaseInstanceIdReceiver`, all Google `AppMeasurement` services
-- `FirebaseMessaging.getToken()` calls in main activities
-
-### Hyphenate chat SDK
-- `EMClient.init()` with FCM push configuration in `SofabatonApp`
-
-### Telemetry and reporting
-- Hub activation report (`LOGIN` URL — sent hub MAC, firmware, account, production batch)
-- Device-add usage reports (`ADDLOG` in Sonos/Hue/Roku/RF + U-series learn flow)
-- Unread message count (`GETUNREADNUM` in X, U and legacy activities)
-- Survey check (`ISSURVEY`)
-- System messages (`SYSTEMMESSAGE`)
-- Report channel upload (`REPORTCHANNEL`)
-- Cloud API state toggle (`SETAPISTATE` — sent email + refresh token)
-
-### HTTP logging
-- `HttpLoggingInterceptor` reduced from `BODY` to `NONE` in both OkGo clients
-  (previously dumped all HTTP request/response bodies — including auth tokens,
-  emails, device configurations, IR codes — to logcat)
-
-### Automatic update checks
-- `APPUPDATELOG` on startup (manual check in X2 settings preserved)
-- `CheckUpgradeX2Utils`/`CheckUpgradeXUtils` firmware check chains after hub connect
-  (replaced with direct listener call to preserve connection flow)
-
-## What still makes network requests
-
-- Login/registration (if used)
-- IR/BT catalogues and code downloads when enabled and requested
-- Manual app/firmware checks when enabled and requested
-- Hue online discovery (`discovery.meethue.com`) when enabled
-- Govee/LIFX cloud APIs (if explicitly used)
-- MQTT to your broker (local)
-- Hub-local TCP/UDP (local)
-
-## Architecture notes
-
-- `decoded/` is an optional local apktool project (smali + resources)
-- `jadx/sources/` is a read-only Java reference (regenerate with `make java`)
-- Local hub communication uses UDP discovery (port 8102) and TCP (hub connects
-  back to the app's server). This is unaffected by the patches.
-- IR learning, device control, activities, macros and remote sync are all
-  local hub operations and remain functional.
-
-## Account-free operation
-
-The login gate is a single SharedPreferences string: `WelcomeActivity` routes
-to `EspLoginActivity` when `esp_email` is empty. Patch 09 seeds a local
-identity (`owner@x2.local` / `x2-local-owner`) when none exists, so the app
-starts without a SofaBaton account. A real login still works and overwrites
-the seeded identity; the seed only applies when prefs are empty.
-
-Hub provisioning also completes without an account. Earlier in onboarding,
-`SetupHubTwoActivity` (and `NetTipActivity` for re-setup) attempt a silent
-token refresh (`POST /dev/v1/login` with the stored refresh token) before the
-BLE/WiFi steps. Stock behavior on failure: wipe the session and force
-re-login. Patch 15 changes the error handler (`o0OO0O0.error`, cases 3 and 5)
-to keep the session and continue offline to `NetHubActivity` — exactly what
-the success path does. With a real account the refresh still runs and fresh
-tokens are used.
-
-`ProvisionActivity` then sends `cloud_user_assoc` with an empty userID,
-delivers WiFi credentials, and only then attempts the cloud user-mapping
-(`PUT /dev/v1/user/nodes/mapping`), which fails without a valid token. Every
-error path still enables the OK button, and the button only requires the local
-provisioning flag (`OooOo0`, set by `deviceProvisioningSuccess()` before and
-independently of the cloud steps), so the flow continues to local hub
-discovery. Steps 4–5 simply show a red error.
-
-Not available without an account (enforced server-side, cannot be patched
-client-side): hub↔account cloud association, remote access outside the LAN,
-voice-assistant linking, and cloud backup/restore.
-
-## Commands
-
-```bash
-make decompile   # Generate optional patched project and Java reference
-make java        # Regenerate Java reference only
-make decode      # Create or compare local patched decoded/ (alias: make patch)
-make build       # Build unsigned APK from the original APK and patches
-make sign        # Build + sign with test key
-make verify      # Sign + verify signature and package identity
-```
+Private SofaBaton patches are free software. You may redistribute and modify them under the [GNU General Public License, version 3](LICENSE) or any later version. Preserve the [NOTICE](NOTICE) file when redistributing source or derivative works. The license does not cover the proprietary SofaBaton app or replace third-party license terms.

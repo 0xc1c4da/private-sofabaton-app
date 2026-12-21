@@ -1,8 +1,42 @@
 .DEFAULT_GOAL := verify
+export TZ := UTC
+
+# Retain the old build while device acceptance is outstanding. No Morphe
+# target reads its output or depends on a numbered patch.
+ifndef LEGACY
+GRADLE := ./gradlew --console plain
+CHECK := python tools/morphe/build.py
+
+.PHONY: bundle test verify matrix reproduce sdk
+sdk:
+	mkdir -p out
+	nix build --impure .\#android-sdk -o out/android-sdk
+
+test:
+	$(CHECK) strings
+	python -m unittest discover -s tools/morphe -p 'test_*.py'
+	$(GRADLE) :patches:test :extensions:sofabaton:testDebugUnitTest :extensions:backup:testDebugUnitTest
+
+bundle:
+	$(CHECK) strings
+	$(GRADLE) :patches:clean
+	$(GRADLE) :patches:generatePatchesList
+	$(GRADLE) :patches:buildAndroid
+	$(CHECK) bundle
+
+ifeq ($(strip $(BUNDLE)),)
+verify matrix: bundle
+endif
+verify matrix:
+	$(CHECK) $@
+
+reproduce:
+	$(CHECK) reproduce
+
+else
 UNSIGNED := out/SofaBaton-unsigned.apk
 SIGNED := out/SofaBaton-signed.apk
 KEYSTORE := out/test.keystore
-export TZ := UTC
 
 .PHONY: decompile decode java patch replay addon hooks test build sign verify reproduce
 
@@ -67,4 +101,5 @@ _verify: _sign
 	@echo "Package: $$(aapt2 dump packagename "$(SIGNED)")"
 	@echo "Size: $$(stat -c%s "$(SIGNED)") bytes"
 
+endif
 endif

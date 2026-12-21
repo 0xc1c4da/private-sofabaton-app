@@ -6,6 +6,20 @@
 /jadx/
 /decoded/
 references/
+.gradle/
+.kotlin/
+build/
+/local.properties
+/.idea/
+*.mpp
+*.mpe
+*.x2backup
+*.bks
+*.key
+*.asc
+!/release-signing.asc
+*.p12
+/node_modules/
 
 # x2rf: keep personal remote identifiers and local diagnostics private.
 /.venv/
